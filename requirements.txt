@@ -1,0 +1,12 @@
+pandas
+numpy
+matplotlib
+seaborn
+scipy
+scikit-learn
+jupyter
+ipykernel
+sqlalchemy
+psycopg2-binary
+python-dotenv
+openpyxl
