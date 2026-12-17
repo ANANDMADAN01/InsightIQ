@@ -1,0 +1,87 @@
+table order_items
+	lineageTag: 8a7ffa66-db0c-4381-9c99-310bd3c5b8fd
+
+	measure 'Total Revenue' = CALCULATE(SUM(order_items[price]), orders[order_status] = "delivered")
+		formatString: "R$" #,0.00
+		lineageTag: 3d9d07c4-9472-4040-84d1-9fcf948c07e3
+
+	measure 'All-Order Item Revenue' = SUM(order_items[price])
+		formatString: "R$" #,0.00
+		lineageTag: 8a0c8d20-a80f-4062-9ee9-0cfac2743577
+
+	column order_id
+		dataType: string
+		lineageTag: bd029c4e-fd0b-4d42-a773-d851689fbf7f
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column order_item_id
+		dataType: int64
+		formatString: 0
+		lineageTag: a8ac9793-7b78-43b8-90f3-19b14253aaf0
+		summarizeBy: sum
+		sourceColumn: order_item_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_id
+		dataType: string
+		lineageTag: bc641bc4-d48b-415d-a2e4-85d33f16614e
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column seller_id
+		dataType: string
+		lineageTag: 8203cb77-6b2f-4ce4-ba89-e6a6607a048d
+		summarizeBy: none
+		sourceColumn: seller_id
+
+	column shipping_limit_date
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 7bdcfb3b-7887-4011-beec-97417e8d4cf8
+		summarizeBy: none
+		sourceColumn: shipping_limit_date
+
+		variation Variation
+			isDefault
+			relationship: 5c9a3304-f8c8-45f8-8ab7-b15158f8f5d5
+			defaultHierarchy: LocalDateTable_a48c7605-8209-4366-b494-fb50cb78379d.'Date Hierarchy'
+
+	column price
+		dataType: double
+		lineageTag: 76f17cc4-6644-4927-a2d4-bf36d5e83bad
+		summarizeBy: sum
+		sourceColumn: price
+
+	column freight_value
+		dataType: double
+		lineageTag: a04b0bc1-c702-419e-b3a1-77a0139b5e41
+		summarizeBy: sum
+		sourceColumn: freight_value
+
+	partition order_items = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5433", "insightiq"),
+				    public_order_items = Source{[Schema="public", Item="order_items"]}[Data],
+				    SelectedColumns = Table.SelectColumns(
+				        public_order_items,
+				        {"order_id", "order_item_id", "product_id", "seller_id", "shipping_limit_date", "price", "freight_value"}
+				    ),
+				    TypedColumns = Table.TransformColumnTypes(
+				        SelectedColumns,
+				        {
+				            {"order_id", type text},
+				            {"order_item_id", Int64.Type},
+				            {"product_id", type text},
+				            {"seller_id", type text},
+				            {"shipping_limit_date", type datetime},
+				            {"price", type number},
+				            {"freight_value", type number}
+				        }
+				    )
+				in
+				    TypedColumns
+

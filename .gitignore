@@ -18,3 +18,6 @@ data/processed/*
 
 # Local VS Code settings
 .vscode/
+# Power BI local cache and settings
+powerbi/**/.pbi/cache.abf
+powerbi/**/.pbi/localSettings.json

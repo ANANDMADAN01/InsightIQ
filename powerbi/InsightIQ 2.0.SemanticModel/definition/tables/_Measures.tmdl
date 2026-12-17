@@ -1,0 +1,152 @@
+table _Measures
+	lineageTag: ca84895e-5b23-4ef8-813d-443c83fc5351
+
+	measure 'Average Order Value' = DIVIDE([Total Revenue], [Delivered Orders])
+		formatString: "R$" #,0.00
+		lineageTag: fa05a59a-0820-4ae3-a72b-5b32985a965a
+
+	measure 'Total Freight' = CALCULATE(SUM(order_items[freight_value]), orders[order_status] = "delivered")
+		formatString: "R$" #,0.00
+		lineageTag: 44e64d2a-5450-4d51-8645-b249e1f96998
+
+	measure 'Average Review Score' = AVERAGE(order_reviews[review_score])
+		formatString: 0.00
+		lineageTag: 35ed1ed7-af2b-4fb8-935b-e900b178d29b
+
+	measure 'Delivered Orders' = CALCULATE(DISTINCTCOUNT(orders[order_id]), orders[order_status] = "delivered")
+		formatString: #,0
+		lineageTag: c831713b-0e80-40f7-bb97-94b3a907d3cf
+
+	measure 'Cancelled Orders' = CALCULATE(DISTINCTCOUNT(orders[order_id]), orders[order_status] = "canceled")
+		formatString: #,0
+		lineageTag: 8238c404-1cc4-4149-9ab0-7302894f661d
+
+	measure 'Cancellation Rate' = DIVIDE(CALCULATE([Total Orders], KEEPFILTERS(orders[order_status] = "canceled")), CALCULATE([Total Orders], REMOVEFILTERS(orders[order_status])), 0)
+		formatString: 0.00%
+		lineageTag: 6f96145d-db35-4e81-84ac-6cecd7e7314c
+
+	measure 'Total Order Items' = CALCULATE(COUNTROWS(order_items), orders[order_status] = "delivered")
+		formatString: #,0
+		lineageTag: 1316c857-246c-4c42-8965-6e44674fb287
+
+	measure 'Average Items per Order' = DIVIDE([Total Order Items], CALCULATE(DISTINCTCOUNT(order_items[order_id]), orders[order_status] = "delivered"))
+		formatString: 0.00
+		lineageTag: 95069500-95dd-4ab2-a9e6-22616d7959ad
+
+	measure 'Total Payment Value' = CALCULATE(SUM(order_payments[payment_value]), orders[order_status] = "delivered")
+		formatString: "R$" #,0.00
+		lineageTag: 3d27869b-f150-4be0-bff3-12da8ca08b0f
+
+	measure 'Repeat Customers' = COUNTROWS(FILTER(VALUES(customers[customer_unique_id]), CALCULATE(DISTINCTCOUNT(orders[order_id])) > 1))
+		formatString: #,0
+		lineageTag: b809b07e-804c-4826-be2b-a1f090578f5e
+
+	measure 'One-Time Customers' = COUNTROWS(FILTER(VALUES(customers[customer_unique_id]), CALCULATE(DISTINCTCOUNT(orders[order_id])) = 1))
+		formatString: #,0
+		lineageTag: 7ebfbb0a-1963-4e3a-818c-205b2ffcf6b1
+
+	measure 'Repeat Purchase Rate' = DIVIDE([Repeat Customers], [Total Customers])
+		formatString: 0.00%
+		lineageTag: 08cd6474-a0d9-4fb4-96d8-a351b0a2edca
+
+	measure 'Orders per Customer' = DIVIDE([Total Orders], [Total Customers])
+		formatString: 0.000
+		lineageTag: d7f2d92f-a99a-421c-a001-ffff171f3570
+
+	measure 'Total Products Sold' = [Total Order Items]
+		formatString: #,0
+		lineageTag: 5c468aaf-f596-476f-a94f-f7d2d8c557f3
+
+	measure 'Distinct Products Sold' = CALCULATE(DISTINCTCOUNT(order_items[product_id]), orders[order_status] = "delivered")
+		formatString: #,0
+		lineageTag: 735e3326-35ff-486c-a134-990b185b2950
+
+	measure 'Total Catalog Products' = DISTINCTCOUNT(products[product_id])
+		formatString: #,0
+		lineageTag: f3bacf42-5819-4003-bc22-4da46112cf3c
+
+	measure 'Freight Share of Gross Value' = DIVIDE([Total Freight], [Total Revenue] + [Total Freight])
+		formatString: 0.00%
+		lineageTag: fb57ab54-c81b-45d1-b9a9-aa95b7cceec9
+
+	measure 'Total Sellers' = DISTINCTCOUNT(sellers[seller_id])
+		formatString: #,0
+		lineageTag: 79fb5f38-7362-4fdf-83db-6616d181a146
+
+	measure 'Active Sellers' = CALCULATE(DISTINCTCOUNT(order_items[seller_id]), orders[order_status] = "delivered")
+		formatString: #,0
+		lineageTag: aba52749-a793-40cb-9c33-277dd1bee5b7
+
+	measure 'Seller Revenue per Order' = DIVIDE([Total Revenue], CALCULATE(DISTINCTCOUNT(order_items[order_id]), orders[order_status] = "delivered"))
+		formatString: "R$" #,0.00
+		lineageTag: ee5c2450-8493-4d86-a21b-2e3026cdfefd
+
+	measure 'Valid Delivery Orders' = CALCULATE(COUNTROWS(orders), orders[order_status] = "delivered", NOT ISBLANK(orders[order_purchase_timestamp]), NOT ISBLANK(orders[order_delivered_customer_date]), NOT ISBLANK(orders[order_estimated_delivery_date]))
+		formatString: #,0
+		lineageTag: fde6c858-b64e-45de-973f-59d1738905b9
+
+	measure 'Average Delivery Time (Days)' = CALCULATE(AVERAGEX(FILTER(orders, orders[order_status] = "delivered" && NOT ISBLANK(orders[order_purchase_timestamp]) && NOT ISBLANK(orders[order_delivered_customer_date])), DATEDIFF(orders[order_purchase_timestamp], orders[order_delivered_customer_date], SECOND) / 86400.0))
+		formatString: 0.00
+		lineageTag: 566805ff-3967-493e-bb4d-0bf8bec7fc38
+
+	measure 'Average Estimated Delivery (Days)' = CALCULATE(AVERAGEX(FILTER(orders, orders[order_status] = "delivered" && NOT ISBLANK(orders[order_purchase_timestamp]) && NOT ISBLANK(orders[order_estimated_delivery_date])), DATEDIFF(orders[order_purchase_timestamp], orders[order_estimated_delivery_date], SECOND) / 86400.0))
+		formatString: 0.00
+		lineageTag: 1a702f18-b2d0-4a57-b644-90544cbf2cf9
+
+	measure 'Delivery vs Estimated (Days)' = [Average Delivery Time (Days)] - [Average Estimated Delivery (Days)]
+		formatString: 0.00
+		lineageTag: 56686dde-c4f0-4022-ace4-747d4cf9dfce
+
+	measure 'On-Time Delivery Orders' = CALCULATE(COUNTROWS(orders), orders[order_status] = "delivered", NOT ISBLANK(orders[order_purchase_timestamp]), NOT ISBLANK(orders[order_delivered_customer_date]), NOT ISBLANK(orders[order_estimated_delivery_date]), orders[order_delivered_customer_date] <= orders[order_estimated_delivery_date])
+		formatString: #,0
+		lineageTag: 730fe6d3-8e33-4cfa-a7ac-66f2155020a9
+
+	measure 'Late Delivery Orders' = [Valid Delivery Orders] - [On-Time Delivery Orders]
+		formatString: #,0
+		lineageTag: 3dec4be2-1d28-4811-9ce5-dfd031341668
+
+	measure 'On-Time Delivery Rate' = DIVIDE([On-Time Delivery Orders], [Valid Delivery Orders])
+		formatString: 0.00%
+		lineageTag: 54697006-12e6-44be-84b7-fffffce7252b
+
+	measure 'Total Reviews' = COUNTROWS(order_reviews)
+		formatString: #,0
+		lineageTag: f56bf221-61d4-45fa-be13-674211498a53
+
+	measure 'Five Star Reviews' = CALCULATE(COUNTROWS(order_reviews), order_reviews[review_score] = 5)
+		formatString: #,0
+		lineageTag: 61bd1975-b6ab-49e5-98e3-78197a6de272
+
+	measure 'Five Star Review Share' = DIVIDE([Five Star Reviews], [Total Reviews])
+		formatString: 0.00%
+		lineageTag: f22a82d4-2731-4d3a-b6fa-88b181986480
+
+	measure 'Monthly Revenue' = [Total Revenue]
+		formatString: "R$" #,0.00
+		lineageTag: d9b24c44-b758-4288-8af2-73d4ac2e1a60
+
+	measure 'Monthly Orders' = [Delivered Orders]
+		formatString: #,0
+		lineageTag: 48d17580-0a95-4b6b-afe1-5c6e32cf5b06
+
+	measure 'Previous Month Revenue' = CALCULATE([Total Revenue], DATEADD(dim_date[date], -1, MONTH))
+		formatString: "R$" #,0.00
+		lineageTag: 65d2f703-fb5e-4137-8cc8-1dbdc8760f0e
+
+	measure 'MoM Revenue Growth %' = VAR CurrRev = [Total Revenue] VAR PrevRev = [Previous Month Revenue] RETURN IF(NOT ISBLANK(CurrRev) && NOT ISBLANK(PrevRev) && PrevRev > 0, DIVIDE(CurrRev - PrevRev, PrevRev))
+		formatString: 0.00%
+		lineageTag: c4eedf23-d6ba-45f0-9d8c-0f36c9023227
+
+	measure 'YoY Revenue Growth %' = VAR CurrRev = [Total Revenue] VAR PrevYearRev = CALCULATE([Total Revenue], SAMEPERIODLASTYEAR(dim_date[date])) RETURN IF(NOT ISBLANK(CurrRev) && NOT ISBLANK(PrevYearRev) && PrevYearRev > 0, DIVIDE(CurrRev - PrevYearRev, PrevYearRev))
+		formatString: 0.00%
+		lineageTag: 4f3b9791-7406-4b43-a53d-53f5a3457bb0
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Placeholder = text], {{"Measures"}}),
+				    Removed = Table.RemoveColumns(Source, {"Placeholder"})
+				in
+				    Removed
+

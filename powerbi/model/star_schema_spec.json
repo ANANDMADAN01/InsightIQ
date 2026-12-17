@@ -1,0 +1,84 @@
+{
+  "modelName": "InsightIQ 2.0",
+  "sourceDatabase": {
+    "engine": "PostgreSQL 19",
+    "host": "localhost",
+    "port": 5433,
+    "database": "insightiq",
+    "schema": "public"
+  },
+  "tables": [
+    {
+      "name": "customers",
+      "role": "Dimension",
+      "grain": "1 row per order-level customer_id (99,441 rows; 96,096 distinct customer_unique_id)",
+      "primaryKey": ["customer_id"],
+      "rowCount": 99441
+    },
+    {
+      "name": "orders",
+      "role": "Conformed Order Hub",
+      "grain": "1 row per order_id",
+      "primaryKey": ["order_id"],
+      "foreignKeys": ["customer_id -> customers.customer_id", "order_purchase_date -> dim_date.date"],
+      "rowCount": 99441
+    },
+    {
+      "name": "products",
+      "role": "Dimension (enriched with category_translation)",
+      "grain": "1 row per product_id",
+      "primaryKey": ["product_id"],
+      "rowCount": 32951
+    },
+    {
+      "name": "sellers",
+      "role": "Dimension",
+      "grain": "1 row per seller_id",
+      "primaryKey": ["seller_id"],
+      "rowCount": 3095
+    },
+    {
+      "name": "dim_date",
+      "role": "Date Dimension",
+      "grain": "1 row per calendar date (2016-09-01 to 2018-12-31)",
+      "primaryKey": ["date"],
+      "rowCount": 852
+    },
+    {
+      "name": "order_items",
+      "role": "Fact (order_id restored)",
+      "grain": "1 row per (order_id, order_item_id)",
+      "primaryKey": ["order_id", "order_item_id"],
+      "foreignKeys": ["order_id -> orders.order_id", "product_id -> products.product_id", "seller_id -> sellers.seller_id"],
+      "rowCount": 112650
+    },
+    {
+      "name": "order_payments",
+      "role": "Fact",
+      "grain": "1 row per (order_id, payment_sequential)",
+      "primaryKey": ["order_id", "payment_sequential"],
+      "foreignKeys": ["order_id -> orders.order_id"],
+      "rowCount": 103886
+    },
+    {
+      "name": "order_reviews",
+      "role": "Fact",
+      "grain": "1 row per (review_id, order_id)",
+      "primaryKey": ["review_id", "order_id"],
+      "foreignKeys": ["order_id -> orders.order_id"],
+      "rowCount": 99224
+    }
+  ],
+  "relationships": [
+    {"from": "orders[customer_id]", "to": "customers[customer_id]", "cardinality": "*:1", "crossFilter": "Single", "active": true},
+    {"from": "orders[order_purchase_date]", "to": "dim_date[date]", "cardinality": "*:1", "crossFilter": "Single", "active": true},
+    {"from": "orders[order_delivered_date]", "to": "dim_date[date]", "cardinality": "*:1", "crossFilter": "Single", "active": false},
+    {"from": "orders[order_estimated_date]", "to": "dim_date[date]", "cardinality": "*:1", "crossFilter": "Single", "active": false},
+    {"from": "order_items[order_id]", "to": "orders[order_id]", "cardinality": "*:1", "crossFilter": "Single", "active": true},
+    {"from": "order_items[product_id]", "to": "products[product_id]", "cardinality": "*:1", "crossFilter": "Single", "active": true},
+    {"from": "order_items[seller_id]", "to": "sellers[seller_id]", "cardinality": "*:1", "crossFilter": "Single", "active": true},
+    {"from": "order_payments[order_id]", "to": "orders[order_id]", "cardinality": "*:1", "crossFilter": "Single", "active": true},
+    {"from": "order_reviews[order_id]", "to": "orders[order_id]", "cardinality": "*:1", "crossFilter": "Single", "active": true}
+  ]
+}
+

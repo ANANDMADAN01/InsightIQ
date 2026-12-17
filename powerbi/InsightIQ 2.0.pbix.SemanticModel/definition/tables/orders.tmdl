@@ -1,0 +1,156 @@
+table orders
+	lineageTag: 405e12d5-277b-4f45-8c3d-1ff9d499dd5b
+
+	measure 'Total Orders' = DISTINCTCOUNT(orders[order_id])
+		formatString: #,0
+		lineageTag: 71339ae5-963e-45db-a6fe-dc39bb053679
+
+	column order_id
+		dataType: string
+		isKey
+		lineageTag: f2a03db9-5f31-4192-90b6-7864034e4b53
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column customer_id
+		dataType: string
+		lineageTag: 0f658737-cf30-4aea-98d4-f8f9384828e6
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column order_status
+		dataType: string
+		lineageTag: 35547e7f-a331-4220-94d4-dd3e2cdbee91
+		summarizeBy: none
+		sourceColumn: order_status
+
+	column order_purchase_timestamp
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: c9c3a366-773a-49f2-bda4-43594204f495
+		summarizeBy: none
+		sourceColumn: order_purchase_timestamp
+
+		variation Variation
+			isDefault
+			relationship: 8df7f020-6bbc-4829-bc9d-ccb8cc6c2f96
+			defaultHierarchy: LocalDateTable_108e4c01-76be-4078-9c86-6767a5bf0abd.'Date Hierarchy'
+
+	column order_approved_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 5eb77e6e-f8d9-4e05-905e-d8ecc9e95652
+		summarizeBy: none
+		sourceColumn: order_approved_at
+
+		variation Variation
+			isDefault
+			relationship: 7bc4f300-ee96-41be-bbd8-6d582d950fa2
+			defaultHierarchy: LocalDateTable_14dc5c7f-a598-47a2-a463-c75b43d28e92.'Date Hierarchy'
+
+	column order_delivered_carrier_date
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 84af408e-692c-4f93-bff4-0ac9392db54e
+		summarizeBy: none
+		sourceColumn: order_delivered_carrier_date
+
+		variation Variation
+			isDefault
+			relationship: df4c5444-ba5f-4a42-80de-2d57c1203d23
+			defaultHierarchy: LocalDateTable_48713f05-2582-41cb-80d1-4e65724012a6.'Date Hierarchy'
+
+	column order_delivered_customer_date
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 016da424-f13b-472e-bc1d-cfb519436b76
+		summarizeBy: none
+		sourceColumn: order_delivered_customer_date
+
+		variation Variation
+			isDefault
+			relationship: 5d3fbf22-2ac2-4de4-86a5-28280996230b
+			defaultHierarchy: LocalDateTable_32b0081d-934b-40c1-b036-765d5cc34f04.'Date Hierarchy'
+
+	column order_estimated_delivery_date
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: d3a6455c-a061-4179-a016-96deeb7bdfa7
+		summarizeBy: none
+		sourceColumn: order_estimated_delivery_date
+
+		variation Variation
+			isDefault
+			relationship: b08e9cea-bb9a-4777-b4ec-c4bf872f8599
+			defaultHierarchy: LocalDateTable_ab9d4d1e-9809-47fa-817b-ce3d1169e7b1.'Date Hierarchy'
+
+	column order_purchase_date
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: a04b2f40-0c82-4976-976b-d2aef022015c
+		summarizeBy: none
+		sourceColumn: order_purchase_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column order_delivered_date
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: 8e047691-0cdb-46e7-889f-9c4eab0eaaa9
+		summarizeBy: none
+		sourceColumn: order_delivered_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column order_estimated_date
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: ffacee24-15dd-4e4f-8b76-6f7d864029a0
+		summarizeBy: none
+		sourceColumn: order_estimated_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition orders = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5433", "insightiq"),
+				    public_orders = Source{[Schema="public", Item="orders"]}[Data],
+				    SelectedColumns = Table.SelectColumns(
+				        public_orders,
+				        {
+				            "order_id", "customer_id", "order_status",
+				            "order_purchase_timestamp", "order_approved_at",
+				            "order_delivered_carrier_date", "order_delivered_customer_date",
+				            "order_estimated_delivery_date"
+				        }
+				    ),
+				    TypedColumns = Table.TransformColumnTypes(
+				        SelectedColumns,
+				        {
+				            {"order_id", type text},
+				            {"customer_id", type text},
+				            {"order_status", type text},
+				            {"order_purchase_timestamp", type datetime},
+				            {"order_approved_at", type datetime},
+				            {"order_delivered_carrier_date", type datetime},
+				            {"order_delivered_customer_date", type datetime},
+				            {"order_estimated_delivery_date", type datetime}
+				        }
+				    ),
+				    AddedPurchaseDate = Table.AddColumn(
+				        TypedColumns, "order_purchase_date",
+				        each if [order_purchase_timestamp] = null then null else DateTime.Date([order_purchase_timestamp]), type date
+				    ),
+				    AddedDeliveredDate = Table.AddColumn(
+				        AddedPurchaseDate, "order_delivered_date",
+				        each if [order_delivered_customer_date] = null then null else DateTime.Date([order_delivered_customer_date]), type date
+				    ),
+				    AddedEstimatedDate = Table.AddColumn(
+				        AddedDeliveredDate, "order_estimated_date",
+				        each if [order_estimated_delivery_date] = null then null else DateTime.Date([order_estimated_delivery_date]), type date
+				    )
+				in
+				    AddedEstimatedDate
+

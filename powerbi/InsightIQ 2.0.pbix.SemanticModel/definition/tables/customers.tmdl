@@ -1,0 +1,61 @@
+table customers
+	lineageTag: 7067262d-7fed-477b-939f-abe01e592b1a
+
+	measure 'Total Customers' = DISTINCTCOUNT(customers[customer_unique_id])
+		formatString: #,0
+		lineageTag: 18141dbf-00cf-45f3-9660-4aee6de8d426
+
+	column customer_id
+		dataType: string
+		isKey
+		lineageTag: 9a36c51d-01c9-4f02-a2bd-5079fba688e2
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column customer_unique_id
+		dataType: string
+		lineageTag: 0160f4ef-2075-4177-8a86-8ca893524d8a
+		summarizeBy: none
+		sourceColumn: customer_unique_id
+
+	column customer_zip_code_prefix
+		dataType: string
+		lineageTag: 46f90812-2f77-4b31-b3e3-918532ad725e
+		summarizeBy: none
+		sourceColumn: customer_zip_code_prefix
+
+	column customer_city
+		dataType: string
+		lineageTag: c6aa38d4-6440-4a94-a3bf-438e2c30b96e
+		summarizeBy: none
+		sourceColumn: customer_city
+
+	column customer_state
+		dataType: string
+		lineageTag: 7aadb41c-0aaf-4db1-ab40-376d0bc659ec
+		summarizeBy: none
+		sourceColumn: customer_state
+
+	partition customers = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5433", "insightiq"),
+				    public_customers = Source{[Schema="public", Item="customers"]}[Data],
+				    SelectedColumns = Table.SelectColumns(
+				        public_customers,
+				        {"customer_id", "customer_unique_id", "customer_zip_code_prefix", "customer_city", "customer_state"}
+				    ),
+				    TypedColumns = Table.TransformColumnTypes(
+				        SelectedColumns,
+				        {
+				            {"customer_id", type text},
+				            {"customer_unique_id", type text},
+				            {"customer_zip_code_prefix", type text},
+				            {"customer_city", type text},
+				            {"customer_state", type text}
+				        }
+				    )
+				in
+				    TypedColumns
+

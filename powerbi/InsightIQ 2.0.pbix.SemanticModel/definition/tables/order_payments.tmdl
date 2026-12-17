@@ -1,0 +1,58 @@
+table order_payments
+	lineageTag: b3a29097-bd21-49e7-830f-52537c29526e
+
+	column order_id
+		dataType: string
+		lineageTag: 468c3312-aa26-4b70-a2b3-75dadc636660
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column payment_sequential
+		dataType: int64
+		formatString: 0
+		lineageTag: 1cbc2034-2e25-4589-87b7-b5d007e59b0b
+		summarizeBy: none
+		sourceColumn: payment_sequential
+
+	column payment_type
+		dataType: string
+		lineageTag: acf6859b-9b40-44b9-aa05-ae0104131541
+		summarizeBy: none
+		sourceColumn: payment_type
+
+	column payment_installments
+		dataType: int64
+		formatString: 0
+		lineageTag: 8efa4991-d754-45ae-93d6-383a04b10bf7
+		summarizeBy: none
+		sourceColumn: payment_installments
+
+	column payment_value
+		dataType: double
+		lineageTag: c2a8e3b9-6b49-4ad4-9ce6-6a1c3e1d7649
+		summarizeBy: sum
+		sourceColumn: payment_value
+
+	partition order_payments = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5433", "insightiq"),
+				    public_order_payments = Source{[Schema="public", Item="order_payments"]}[Data],
+				    SelectedColumns = Table.SelectColumns(
+				        public_order_payments,
+				        {"order_id", "payment_sequential", "payment_type", "payment_installments", "payment_value"}
+				    ),
+				    TypedColumns = Table.TransformColumnTypes(
+				        SelectedColumns,
+				        {
+				            {"order_id", type text},
+				            {"payment_sequential", Int64.Type},
+				            {"payment_type", type text},
+				            {"payment_installments", Int64.Type},
+				            {"payment_value", type number}
+				        }
+				    )
+				in
+				    TypedColumns
+

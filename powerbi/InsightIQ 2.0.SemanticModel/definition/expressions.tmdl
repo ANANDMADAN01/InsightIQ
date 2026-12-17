@@ -1,0 +1,28 @@
+expression fn_clean_text =
+		(input as nullable text) as nullable text =>
+		let
+		    trimmed = if input = null then null else Text.Trim(input),
+		    result = if trimmed = "" then null else trimmed
+		in
+		    result
+	lineageTag: 22222222-1111-4111-8111-111111111101
+
+expression stg_category_translation =
+		let
+		    Source = PostgreSQL.Database("localhost:5433", "insightiq"),
+		    public_category_translation = Source{[Schema="public", Item="category_translation"]}[Data],
+		    SelectedColumns = Table.SelectColumns(
+		        public_category_translation,
+		        {"product_category_name", "product_category_name_english"}
+		    ),
+		    TypedColumns = Table.TransformColumnTypes(
+		        SelectedColumns,
+		        {
+		            {"product_category_name", type text},
+		            {"product_category_name_english", type text}
+		        }
+		    )
+		in
+		    TypedColumns
+	lineageTag: 22222222-1111-4111-8111-111111111102
+

@@ -1,0 +1,50 @@
+table sellers
+	lineageTag: a1c4b8c8-445a-4857-b5b2-de943bfbbe6a
+
+	column seller_id
+		dataType: string
+		isKey
+		lineageTag: 81006328-72de-4e95-a9de-d273b45e3177
+		summarizeBy: none
+		sourceColumn: seller_id
+
+	column seller_zip_code_prefix
+		dataType: string
+		lineageTag: 3df003fa-a4fb-4214-9cfa-a0c902c521f3
+		summarizeBy: none
+		sourceColumn: seller_zip_code_prefix
+
+	column seller_city
+		dataType: string
+		lineageTag: ffbde63e-511b-402a-a926-d3814e19080e
+		summarizeBy: none
+		sourceColumn: seller_city
+
+	column seller_state
+		dataType: string
+		lineageTag: f98bcd0b-5860-4fef-be8e-d17c341dc06f
+		summarizeBy: none
+		sourceColumn: seller_state
+
+	partition sellers = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5433", "insightiq"),
+				    public_sellers = Source{[Schema="public", Item="sellers"]}[Data],
+				    SelectedColumns = Table.SelectColumns(
+				        public_sellers,
+				        {"seller_id", "seller_zip_code_prefix", "seller_city", "seller_state"}
+				    ),
+				    TypedColumns = Table.TransformColumnTypes(
+				        SelectedColumns,
+				        {
+				            {"seller_id", type text},
+				            {"seller_zip_code_prefix", type text},
+				            {"seller_city", type text},
+				            {"seller_state", type text}
+				        }
+				    )
+				in
+				    TypedColumns
+

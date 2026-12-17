@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "InsightIQ 2.0.pbix"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "8377506c-065a-4846-a903-a846f8fb94ad"
+  }
+}

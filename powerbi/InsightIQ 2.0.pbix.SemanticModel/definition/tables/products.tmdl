@@ -1,0 +1,134 @@
+table products
+	lineageTag: e2f432c2-bbbc-4c8d-bdca-6aa84f4de065
+
+	column product_id
+		dataType: string
+		isKey
+		lineageTag: 14bc43f0-d0a3-49b9-9dda-31f8f83fca96
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column product_category_name
+		dataType: string
+		lineageTag: c6ac292a-4b53-4338-b04a-9432c3ee82a5
+		summarizeBy: none
+		sourceColumn: product_category_name
+
+	column product_name_lenght
+		dataType: int64
+		formatString: 0
+		lineageTag: 8a7c5509-32bf-40c0-a287-c343682b4de7
+		summarizeBy: none
+		sourceColumn: product_name_lenght
+
+	column product_description_lenght
+		dataType: int64
+		formatString: 0
+		lineageTag: a30f28d2-48cd-4757-9a5d-e41e56b0ad3d
+		summarizeBy: none
+		sourceColumn: product_description_lenght
+
+	column product_photos_qty
+		dataType: int64
+		formatString: 0
+		lineageTag: 28b4f379-cf37-4f55-86ae-0e71a303f10b
+		summarizeBy: none
+		sourceColumn: product_photos_qty
+
+	column product_weight_g
+		dataType: int64
+		formatString: 0
+		lineageTag: 91a0da31-2814-41f2-ae86-3af20e1a754b
+		summarizeBy: none
+		sourceColumn: product_weight_g
+
+	column product_length_cm
+		dataType: int64
+		formatString: 0
+		lineageTag: 99da29e5-8cfd-4cee-a7f9-3970dc468217
+		summarizeBy: none
+		sourceColumn: product_length_cm
+
+	column product_height_cm
+		dataType: int64
+		formatString: 0
+		lineageTag: 0add257f-3738-47da-abaf-e7828b17dc5d
+		summarizeBy: none
+		sourceColumn: product_height_cm
+
+	column product_width_cm
+		dataType: int64
+		formatString: 0
+		lineageTag: c54fa27a-e0e4-450d-a2d1-6a0e840da426
+		summarizeBy: none
+		sourceColumn: product_width_cm
+
+	column product_category_name_english
+		dataType: string
+		lineageTag: a841812e-726a-46c2-92be-5c2bb208ed9d
+		summarizeBy: none
+		sourceColumn: product_category_name_english
+
+	column product_category_resolved
+		dataType: string
+		lineageTag: cc7ddd85-412b-4c7f-b2a3-fe858c3c2607
+		summarizeBy: none
+		sourceColumn: product_category_resolved
+
+	partition products = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5433", "insightiq"),
+				    public_products = Value.NativeQuery(
+				        Source,
+				        "SELECT product_id, product_category_name, product_name_lenght, product_description_lenght, product_photos_qty, product_weight_g, product_length_cm, product_height_cm, product_width_cm FROM public.products",
+				        null,
+				        [EnableFolding = false]
+				    ),
+				    TypedColumns = Table.TransformColumnTypes(
+				        public_products,
+				        {
+				            {"product_id", type text},
+				            {"product_category_name", type text},
+				            {"product_name_lenght", Int64.Type},
+				            {"product_description_lenght", Int64.Type},
+				            {"product_photos_qty", Int64.Type},
+				            {"product_weight_g", Int64.Type},
+				            {"product_length_cm", Int64.Type},
+				            {"product_height_cm", Int64.Type},
+				            {"product_width_cm", Int64.Type}
+				        }
+				    ),
+				    CategoryTranslation = Table.Buffer(
+				        Table.SelectColumns(
+				            Source{[Schema="public", Item="category_translation"]}[Data],
+				            {"product_category_name", "product_category_name_english"}
+				        )
+				    ),
+				    MergedTranslation = Table.NestedJoin(
+				        TypedColumns,
+				        {"product_category_name"},
+				        CategoryTranslation,
+				        {"product_category_name"},
+				        "CategoryTranslation",
+				        JoinKind.LeftOuter
+				    ),
+				    ExpandedTranslation = Table.ExpandTableColumn(
+				        MergedTranslation,
+				        "CategoryTranslation",
+				        {"product_category_name_english"},
+				        {"product_category_name_english"}
+				    ),
+				    AddedResolvedCategory = Table.AddColumn(
+				        ExpandedTranslation,
+				        "product_category_resolved",
+				        each
+				            if [product_category_name_english] <> null then [product_category_name_english]
+				            else if [product_category_name] <> null then [product_category_name]
+				            else "Unknown",
+				        type text
+				    )
+				in
+				    AddedResolvedCategory
+

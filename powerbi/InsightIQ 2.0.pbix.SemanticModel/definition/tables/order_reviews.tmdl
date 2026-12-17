@@ -1,0 +1,96 @@
+table order_reviews
+	lineageTag: 2dbe8992-7c1d-4bc9-b42d-bd7f29285565
+
+	column review_id
+		dataType: string
+		lineageTag: de5b9251-eb7f-44dd-ad8b-5b175938c777
+		summarizeBy: none
+		sourceColumn: review_id
+
+	column order_id
+		dataType: string
+		lineageTag: 839aee31-4f3e-471b-b8d3-18b8f40cc76e
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column review_score
+		dataType: int64
+		formatString: 0
+		lineageTag: 801e5523-397d-4b70-b3f2-8ecad8e095bd
+		summarizeBy: sum
+		sourceColumn: review_score
+
+		annotation SummarizationSetBy = Automatic
+
+	column review_comment_title
+		dataType: string
+		lineageTag: e941dec5-1ce8-4e5f-89a3-e491f912e528
+		summarizeBy: none
+		sourceColumn: review_comment_title
+
+	column review_comment_message
+		dataType: string
+		lineageTag: ab109e69-43a9-4878-9aa2-fefc318e85a1
+		summarizeBy: none
+		sourceColumn: review_comment_message
+
+	column review_creation_date
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 44b5fd22-5c32-4bcb-b6d0-e6c7767c4fe3
+		summarizeBy: none
+		sourceColumn: review_creation_date
+
+		variation Variation
+			isDefault
+			relationship: 12bf00d3-5cde-4b2c-9d0d-7c4b58847a15
+			defaultHierarchy: LocalDateTable_f6e625b1-6724-44c6-869d-1639273e827f.'Date Hierarchy'
+
+	column review_answer_timestamp
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 20815eb4-b7b8-49d8-b795-57bbeac035aa
+		summarizeBy: none
+		sourceColumn: review_answer_timestamp
+
+		variation Variation
+			isDefault
+			relationship: 70b82d3c-73a4-4fda-81f5-38e0d95a9577
+			defaultHierarchy: LocalDateTable_01c15bb4-84ab-4c89-9000-942a2c9d7ffc.'Date Hierarchy'
+
+	partition order_reviews = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5433", "insightiq"),
+				    public_order_reviews = Source{[Schema="public", Item="order_reviews"]}[Data],
+				    SelectedColumns = Table.SelectColumns(
+				        public_order_reviews,
+				        {
+				            "review_id", "order_id", "review_score",
+				            "review_comment_title", "review_comment_message",
+				            "review_creation_date", "review_answer_timestamp"
+				        }
+				    ),
+				    TypedColumns = Table.TransformColumnTypes(
+				        SelectedColumns,
+				        {
+				            {"review_id", type text},
+				            {"order_id", type text},
+				            {"review_score", Int64.Type},
+				            {"review_comment_title", type text},
+				            {"review_comment_message", type text},
+				            {"review_creation_date", type datetime},
+				            {"review_answer_timestamp", type datetime}
+				        }
+				    ),
+				    CleanedComments = Table.TransformColumns(
+				        TypedColumns,
+				        {
+				            {"review_comment_title", fn_clean_text, type text},
+				            {"review_comment_message", fn_clean_text, type text}
+				        }
+				    )
+				in
+				    CleanedComments
+

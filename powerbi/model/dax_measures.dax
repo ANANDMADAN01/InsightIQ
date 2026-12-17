@@ -1,0 +1,234 @@
+// ============================================================================
+// InsightIQ 2.0 | Complete DAX Measures Dictionary
+// Rules:
+// - Product revenue and freight remain strictly separate.
+// - Never combine payment_value and item price as revenue.
+// - Delivered-order status is used for official revenue/seller metrics,
+//   while All-Order Item Revenue is retained for transparency vs. InsightIQ 1.0.
+// ============================================================================
+
+// --- CORE KPIs ---
+
+Total Revenue =
+CALCULATE(
+    SUM(order_items[price]),
+    orders[order_status] = "delivered"
+)
+
+All-Order Item Revenue =
+SUM(order_items[price])
+
+Total Orders =
+DISTINCTCOUNT(orders[order_id])
+
+Total Customers =
+DISTINCTCOUNT(customers[customer_unique_id])
+
+Average Order Value =
+DIVIDE([Total Revenue], [Delivered Orders])
+
+Total Freight =
+CALCULATE(
+    SUM(order_items[freight_value]),
+    orders[order_status] = "delivered"
+)
+
+Average Review Score =
+AVERAGE(order_reviews[review_score])
+
+// --- ORDER ANALYSIS ---
+
+Delivered Orders =
+CALCULATE(
+    DISTINCTCOUNT(orders[order_id]),
+    orders[order_status] = "delivered"
+)
+
+Cancelled Orders =
+CALCULATE(
+    DISTINCTCOUNT(orders[order_id]),
+    orders[order_status] = "canceled"
+)
+
+Cancellation Rate =
+DIVIDE(
+    CALCULATE([Total Orders], KEEPFILTERS(orders[order_status] = "canceled")),
+    CALCULATE([Total Orders], REMOVEFILTERS(orders[order_status])),
+    0
+)
+
+Total Order Items =
+CALCULATE(
+    COUNTROWS(order_items),
+    orders[order_status] = "delivered"
+)
+
+Average Items per Order =
+DIVIDE(
+    [Total Order Items],
+    CALCULATE(DISTINCTCOUNT(order_items[order_id]), orders[order_status] = "delivered")
+)
+
+Total Payment Value =
+CALCULATE(
+    SUM(order_payments[payment_value]),
+    orders[order_status] = "delivered"
+)
+
+// --- CUSTOMER ANALYSIS ---
+
+Repeat Customers =
+COUNTROWS(
+    FILTER(
+        VALUES(customers[customer_unique_id]),
+        CALCULATE(DISTINCTCOUNT(orders[order_id])) > 1
+    )
+)
+
+One-Time Customers =
+COUNTROWS(
+    FILTER(
+        VALUES(customers[customer_unique_id]),
+        CALCULATE(DISTINCTCOUNT(orders[order_id])) = 1
+    )
+)
+
+Repeat Purchase Rate =
+DIVIDE([Repeat Customers], [Total Customers])
+
+Orders per Customer =
+DIVIDE([Total Orders], [Total Customers])
+
+// --- PRODUCT ANALYSIS ---
+
+Total Products Sold =
+[Total Order Items]
+
+Distinct Products Sold =
+CALCULATE(
+    DISTINCTCOUNT(order_items[product_id]),
+    orders[order_status] = "delivered"
+)
+
+Total Catalog Products =
+DISTINCTCOUNT(products[product_id])
+
+Freight Share of Gross Value =
+DIVIDE([Total Freight], [Total Revenue] + [Total Freight])
+
+// --- SELLER ANALYSIS ---
+
+Total Sellers =
+DISTINCTCOUNT(sellers[seller_id])
+
+Active Sellers =
+CALCULATE(
+    DISTINCTCOUNT(order_items[seller_id]),
+    orders[order_status] = "delivered"
+)
+
+Seller Revenue per Order =
+DIVIDE(
+    [Total Revenue],
+    CALCULATE(DISTINCTCOUNT(order_items[order_id]), orders[order_status] = "delivered")
+)
+
+// --- DELIVERY ANALYSIS ---
+
+Valid Delivery Orders =
+CALCULATE(
+    COUNTROWS(orders),
+    orders[order_status] = "delivered",
+    NOT ISBLANK(orders[order_purchase_timestamp]),
+    NOT ISBLANK(orders[order_delivered_customer_date]),
+    NOT ISBLANK(orders[order_estimated_delivery_date])
+)
+
+Average Delivery Time (Days) =
+CALCULATE(
+    AVERAGEX(
+        FILTER(
+            orders,
+            orders[order_status] = "delivered"
+                && NOT ISBLANK(orders[order_purchase_timestamp])
+                && NOT ISBLANK(orders[order_delivered_customer_date])
+        ),
+        DATEDIFF(orders[order_purchase_timestamp], orders[order_delivered_customer_date], SECOND) / 86400.0
+    )
+)
+
+Average Estimated Delivery (Days) =
+CALCULATE(
+    AVERAGEX(
+        FILTER(
+            orders,
+            orders[order_status] = "delivered"
+                && NOT ISBLANK(orders[order_purchase_timestamp])
+                && NOT ISBLANK(orders[order_estimated_delivery_date])
+        ),
+        DATEDIFF(orders[order_purchase_timestamp], orders[order_estimated_delivery_date], SECOND) / 86400.0
+    )
+)
+
+Delivery vs Estimated (Days) =
+[Average Delivery Time (Days)] - [Average Estimated Delivery (Days)]
+
+On-Time Delivery Orders =
+CALCULATE(
+    COUNTROWS(orders),
+    orders[order_status] = "delivered",
+    NOT ISBLANK(orders[order_purchase_timestamp]),
+    NOT ISBLANK(orders[order_delivered_customer_date]),
+    NOT ISBLANK(orders[order_estimated_delivery_date]),
+    orders[order_delivered_customer_date] <= orders[order_estimated_delivery_date]
+)
+
+Late Delivery Orders =
+[Valid Delivery Orders] - [On-Time Delivery Orders]
+
+On-Time Delivery Rate =
+DIVIDE([On-Time Delivery Orders], [Valid Delivery Orders])
+
+// --- REVIEWS ---
+
+Total Reviews =
+COUNTROWS(order_reviews)
+
+Five Star Reviews =
+CALCULATE(
+    COUNTROWS(order_reviews),
+    order_reviews[review_score] = 5
+)
+
+Five Star Review Share =
+DIVIDE([Five Star Reviews], [Total Reviews])
+
+// --- TIME INTELLIGENCE ---
+
+Monthly Revenue =
+[Total Revenue]
+
+Monthly Orders =
+[Delivered Orders]
+
+Previous Month Revenue =
+CALCULATE([Total Revenue], DATEADD(dim_date[date], -1, MONTH))
+
+MoM Revenue Growth % =
+VAR CurrRev = [Total Revenue]
+VAR PrevRev = [Previous Month Revenue]
+RETURN
+    IF(
+        NOT ISBLANK(CurrRev) && NOT ISBLANK(PrevRev) && PrevRev > 0,
+        DIVIDE(CurrRev - PrevRev, PrevRev)
+    )
+
+YoY Revenue Growth % =
+VAR CurrRev = [Total Revenue]
+VAR PrevYearRev = CALCULATE([Total Revenue], SAMEPERIODLASTYEAR(dim_date[date]))
+RETURN
+    IF(
+        NOT ISBLANK(CurrRev) && NOT ISBLANK(PrevYearRev) && PrevYearRev > 0,
+        DIVIDE(CurrRev - PrevYearRev, PrevYearRev)
+    )
+
